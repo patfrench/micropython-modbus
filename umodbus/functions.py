@@ -129,7 +129,8 @@ def write_single_coil(output_address: int,
 
 def write_single_register(register_address: int,
                           register_value: int,
-                          signed: bool = True) -> bytes:
+                          signed: bool = True,
+                          byte_order: str = '>') -> bytes:
     """
     Create Modbus message to writes a single register
 
@@ -139,16 +140,18 @@ def write_single_register(register_address: int,
     :type       register_value:    int
     :param      signed:            Flag whether data is signed or not
     :type       signed:            bool
+    :param      byte_order:        The byte order
+    :type       byte_order:        str
 
     :returns:   Packed Modbus message
     :rtype:     bytes
     """
     fmt = 'h' if signed else 'H'
-
-    return struct.pack('>BH' + fmt,
+    pdu = struct.pack('>BH',
                        Const.WRITE_SINGLE_REGISTER,
-                       register_address,
-                       register_value)
+                       register_address)
+    pdu += struct.pack(byte_order + fmt, register_value)
+    return pdu
 
 
 def write_multiple_coils(starting_address: int,
@@ -194,7 +197,8 @@ def write_multiple_coils(starting_address: int,
 
 def write_multiple_registers(starting_address: int,
                              register_values: List[int],
-                             signed: bool = True) -> bytes:
+                             signed: bool = True,
+                             byte_order: str = '>') -> bytes:
     """
     Create Modbus message to update multiple coils
 
@@ -204,6 +208,8 @@ def write_multiple_registers(starting_address: int,
     :type       register_values:   List[int, bool]
     :param      signed:            Flag whether data is signed or not
     :type       signed:            bool
+    :param      byte_order:        The byte order
+    :type       byte_order:        str
 
     :returns:   Packed Modbus message
     :rtype:     bytes
@@ -215,12 +221,14 @@ def write_multiple_registers(starting_address: int,
     byte_count = quantity * 2
     fmt = ('h' if signed else 'H') * quantity
 
-    return struct.pack('>BHHB' + fmt,
+    pdu = struct.pack('>BHHB',
                        Const.WRITE_MULTIPLE_REGISTERS,
                        starting_address,
                        quantity,
-                       byte_count,
-                       *register_values)
+                       byte_count)
+    pdu += struct.pack(byte_order + fmt, *register_values)
+
+    return pdu
 
 
 def validate_resp_data(data: bytes,
@@ -228,7 +236,8 @@ def validate_resp_data(data: bytes,
                        address: int,
                        value: int = None,
                        quantity: int = None,
-                       signed: bool = True) -> bool:
+                       signed: bool = True,
+                       byte_order: str = '>') -> bool:
     """
     Validate the response data.
 
@@ -244,14 +253,15 @@ def validate_resp_data(data: bytes,
     :type       quantity:       int
     :param      signed:         Indicates if signed
     :type       signed:         bool
+    :param      byte_order:     The byte order
+    :type       byte_order:     str
 
     :returns:   True if valid, False otherwise
     :rtype:     bool
     """
-    fmt = '>H' + ('h' if signed else 'H')
-
     if function_code in [Const.WRITE_SINGLE_COIL, Const.WRITE_SINGLE_REGISTER]:
-        resp_addr, resp_value = struct.unpack(fmt, data)
+        fmt = 'h' if signed else 'H'
+        resp_addr, resp_value = struct.unpack(byte_order + 'H' + fmt, data)
 
         # if bool(True) or int(1) is used as "output_value" of
         # "write_single_coil" it will be internally converted to int(0xFF00),
@@ -267,7 +277,7 @@ def validate_resp_data(data: bytes,
             return True
     elif function_code in [Const.WRITE_MULTIPLE_COILS,
                            Const.WRITE_MULTIPLE_REGISTERS]:
-        resp_addr, resp_qty = struct.unpack(fmt, data)
+        resp_addr, resp_qty = struct.unpack(byte_order + 'HH', data)
 
         if (address == resp_addr) and (quantity == resp_qty):
             return True
@@ -280,7 +290,8 @@ def response(function_code: int,
              request_register_qty: int,
              request_data: list,
              value_list: Optional[list] = None,
-             signed: bool = True) -> bytes:
+             signed: bool = True,
+             byte_order: str = '>') -> bytes:
     """
     Construct a Modbus response Protocol Data Unit
 
@@ -296,6 +307,8 @@ def response(function_code: int,
     :type       value_list:             Optional[list]
     :param      signed:                 Indicates if signed
     :type       signed:                 bool
+    :param      byte_order:             The byte order
+    :type       byte_order:             str
 
     :returns:   Protocol data unit
     :rtype:     bytes
@@ -333,10 +346,10 @@ def response(function_code: int,
             for s in signed:
                 fmt += 'h' if s else 'H'
 
-        return struct.pack('>BB' + fmt,
-                           function_code,
-                           quantity * 2,
-                           *value_list)
+        pdu = struct.pack('>BB', function_code, quantity * 2)
+        pdu += struct.pack(byte_order + fmt, *value_list)
+
+        return pdu
 
     elif function_code in [Const.WRITE_SINGLE_COIL,
                            Const.WRITE_SINGLE_REGISTER]:
@@ -398,7 +411,7 @@ def bytes_to_bool(byte_list: bytes, bit_qty: Optional[int] = 1) -> List[bool]:
     return bool_list
 
 
-def to_short(byte_array: bytes, signed: bool = True) -> bytes:
+def to_short(byte_array: bytes, signed: bool = True, byte_order: str = '>') -> bytes:
     """
     Convert bytes to tuple of integer values
 
@@ -406,14 +419,16 @@ def to_short(byte_array: bytes, signed: bool = True) -> bytes:
     :type       byte_array:  bytes
     :param      signed:      Indicates if signed
     :type       signed:      bool
+    :param      byte_order:  The byte order
+    :type       byte_order:  str
 
     :returns:   Integer representation
     :rtype:     bytes
     """
     response_quantity = int(len(byte_array) / 2)
-    fmt = '>' + (('h' if signed else 'H') * response_quantity)
+    fmt = (('h' if signed else 'H') * response_quantity)
 
-    return struct.unpack(fmt, byte_array)
+    return struct.unpack(byte_order + fmt, byte_array)
 
 
 def float_to_bin(num: float) -> bin:

@@ -110,8 +110,8 @@ class ModbusException(Exception):
 
 class CommonModbusFunctions(object):
     """Common Modbus functions"""
-    def __init__(self):
-        pass
+    def __init__(self, byte_order: str = '>'):
+        self._byte_order = byte_order
 
     def read_coils(self,
                    slave_addr: int,
@@ -200,7 +200,8 @@ class CommonModbusFunctions(object):
                                       modbus_pdu=modbus_pdu,
                                       count=True)
 
-        register_value = functions.to_short(byte_array=response, signed=signed)
+        register_value = functions.to_short(byte_array=response, signed=signed,
+                                            byte_order=self._byte_order)
 
         return register_value
 
@@ -232,7 +233,8 @@ class CommonModbusFunctions(object):
                                       modbus_pdu=modbus_pdu,
                                       count=True)
 
-        register_value = functions.to_short(byte_array=response, signed=signed)
+        register_value = functions.to_short(byte_array=response, signed=signed,
+                                            byte_order=self._byte_order)
 
         return register_value
 
@@ -295,7 +297,8 @@ class CommonModbusFunctions(object):
         modbus_pdu = functions.write_single_register(
             register_address=register_address,
             register_value=register_value,
-            signed=signed)
+            signed=signed,
+            byte_order=self._byte_order)
 
         response = self._send_receive(slave_addr=slave_addr,
                                       modbus_pdu=modbus_pdu,
@@ -309,7 +312,8 @@ class CommonModbusFunctions(object):
             function_code=Const.WRITE_SINGLE_REGISTER,
             address=register_address,
             value=register_value,
-            signed=signed)
+            signed=signed,
+            byte_order=self._byte_order)
 
         return operation_status
 
@@ -372,7 +376,8 @@ class CommonModbusFunctions(object):
         modbus_pdu = functions.write_multiple_registers(
             starting_address=starting_address,
             register_values=register_values,
-            signed=signed)
+            signed=signed,
+            byte_order=self._byte_order)
 
         response = self._send_receive(slave_addr=slave_addr,
                                       modbus_pdu=modbus_pdu,
@@ -386,7 +391,8 @@ class CommonModbusFunctions(object):
             function_code=Const.WRITE_MULTIPLE_REGISTERS,
             address=starting_address,
             quantity=len(register_values),
-            signed=signed
+            signed=signed,
+            byte_order=self._byte_order
         )
 
         return operation_status
