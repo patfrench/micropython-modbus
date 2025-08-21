@@ -27,7 +27,7 @@ from .typing import Optional, Tuple, Union
 
 class ModbusTCP(Modbus):
     """Modbus TCP client class"""
-    def __init__(self, byte_order: str = '>'):
+    def __init__(self, byte_order: str = 'big'):
         super().__init__(
             # set itf to TCPServer object, addr_list to None
             TCPServer(),
@@ -79,7 +79,7 @@ class TCP(CommonModbusFunctions):
                  slave_ip: str,
                  slave_port: int = 502,
                  timeout: float = 5.0,
-                 byte_order: str = '>'):
+                 byte_order: str = 'big'):
         super().__init__(byte_order=byte_order)
         self._sock = socket.socket()
         self.trans_id_ctr = 0

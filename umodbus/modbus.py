@@ -33,10 +33,15 @@ class Modbus(object):
     :param      addr_list:  List of addresses
     :type       addr_list:  List[int]
     """
-    def __init__(self, itf, addr_list: List[int], byte_order: str = '>') -> None:
+    def __init__(self, itf, addr_list: List[int], byte_order: str = 'big') -> None:
         self._itf = itf
         self._addr_list = addr_list
-        self._byte_order = byte_order
+        if byte_order == 'big':
+            self._byte_order = '>'
+        elif byte_order == 'little':
+            self._byte_order = '<'
+        else:
+            raise ValueError("byte_order must be 'big' or 'little'")
 
         # modbus register types with their default value
         self._available_register_types = ['COILS', 'HREGS', 'IREGS', 'ISTS']

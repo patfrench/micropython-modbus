@@ -110,8 +110,13 @@ class ModbusException(Exception):
 
 class CommonModbusFunctions(object):
     """Common Modbus functions"""
-    def __init__(self, byte_order: str = '>'):
-        self._byte_order = byte_order
+    def __init__(self, byte_order: str = 'big'):
+        if byte_order == 'big':
+            self._byte_order = '>'
+        elif byte_order == 'little':
+            self._byte_order = '<'
+        else:
+            raise ValueError("byte_order must be 'big' or 'little'")
 
     def read_coils(self,
                    slave_addr: int,

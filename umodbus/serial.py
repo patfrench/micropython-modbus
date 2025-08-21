@@ -55,7 +55,7 @@ class ModbusRTU(Modbus):
                  pins: List[Union[int, Pin], Union[int, Pin]] = None,
                  ctrl_pin: int = None,
                  uart_id: int = 1,
-                 byte_order: str = '>'):
+                 byte_order: str = 'big'):
         super().__init__(
             # set itf to Serial object, addr_list to [addr]
             itf=Serial(uart_id=uart_id,
@@ -80,7 +80,7 @@ class Serial(CommonModbusFunctions):
                  parity=None,
                  pins: List[Union[int, Pin], Union[int, Pin]] = None,
                  ctrl_pin: int = None,
-                 byte_order: str = '>'):
+                 byte_order: str = 'big'):
         super().__init__(byte_order=byte_order)
         """
         Setup Serial/RTU Modbus
