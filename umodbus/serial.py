@@ -54,17 +54,20 @@ class ModbusRTU(Modbus):
                  parity: Optional[int] = None,
                  pins: List[Union[int, Pin], Union[int, Pin]] = None,
                  ctrl_pin: int = None,
-                 uart_id: int = 1):
+                 uart_id: int = 1,
+                 byte_order: str = 'big'):
         super().__init__(
             # set itf to Serial object, addr_list to [addr]
-            Serial(uart_id=uart_id,
-                   baudrate=baudrate,
-                   data_bits=data_bits,
-                   stop_bits=stop_bits,
-                   parity=parity,
-                   pins=pins,
-                   ctrl_pin=ctrl_pin),
-            [addr]
+            itf=Serial(uart_id=uart_id,
+                       baudrate=baudrate,
+                       byte_order=byte_order,
+                       data_bits=data_bits,
+                       stop_bits=stop_bits,
+                       parity=parity,
+                       pins=pins,
+                       ctrl_pin=ctrl_pin),
+            addr_list=[addr],
+            byte_order=byte_order
         )
 
 
@@ -76,7 +79,9 @@ class Serial(CommonModbusFunctions):
                  stop_bits: int = 1,
                  parity=None,
                  pins: List[Union[int, Pin], Union[int, Pin]] = None,
-                 ctrl_pin: int = None):
+                 ctrl_pin: int = None,
+                 byte_order: str = 'big'):
+        super().__init__(byte_order=byte_order)
         """
         Setup Serial/RTU Modbus
 
@@ -95,6 +100,7 @@ class Serial(CommonModbusFunctions):
         :param      ctrl_pin:    The control pin
         :type       ctrl_pin:    int
         """
+        super().__init__(byte_order=byte_order)
         # UART flush function is introduced in Micropython v1.20.0
         self._has_uart_flush = callable(getattr(UART, "flush", None))
         self._uart = UART(uart_id,
